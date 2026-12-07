@@ -159,8 +159,8 @@ const FULL = {
   q1: '25–29', q2: 'Other', q2_other: 'Freelance, writer', q3: 'Science', q4: 'Doctorate',
   q5: 'No', q6: 'Prefer not to say', q6c: 'Not sure', q6d: 'No', q6e: 'Yes', q6f: 'I’m not sure what that is',
   q6a: 4, q6g: 'Prefer not to say', q6b_1: 2, q6b_2: 3, q6b_3: 5, q6h: 1,
-  q7: 4, q8: ['The largest amount', 'Other'], q8_other: 'It said "close"', q9: 2, q10: 5,
-  q11: 'A different lender', q11_lender: 8, q12: 1, q13: 'The interest rate it assumed',
+  q7: 4, q8: ['It showed the largest amount', 'Other'], q8_other: 'It said "close"', q9: 2, q10: 5,
+  q11: 'A different lender', q11_lender: 8, q12: 1, q13: 'The interest rate or repayment period it uses',
 };
 function validRecord(answers = FULL) {
   const numbers = { income: 40000, emis: 10000, other: 0, wanted: 2000000, age: 29, years: 5, rate: 10.5 };
@@ -191,7 +191,7 @@ test('the server check refuses anything outside the privacy table', () => {
     'order not a permutation': { ...r, order: [1, 1, 2, 3, 4, 5, 6, 7, 8] },
     'share not a 5% step': { ...r, lenders: r.lenders.map((l, i) => (i === 0 ? { ...l, share: 0.123 } : l)) },
     'exact amount in lenders': { ...r, lenders: r.lenders.map((l, i) => (i === 0 ? { ...l, amount: 600000 } : l)) },
-    'wrong version': { ...r, version: 2 },
+    'wrong version': { ...r, version: 1 },
   };
   for (const [name, rec] of Object.entries(cases)) assert.ok(checkRecord(rec).length > 0, name);
   assert.ok(checkRecord({ ...r, answers: { ...r.answers, q2_other: 'y'.repeat(9000) } }).length > 0, 'oversized');
@@ -228,9 +228,9 @@ test('the CSV export has one flat row per participant and no row id', () => {
   const [head, row] = csv.trim().split('\n');
   assert.equal(head, COLUMNS.join(','));
   assert.ok(!head.includes('id,') && head.startsWith('day,version,q1,'));
-  assert.ok(row.startsWith('2026-11-26,1,25–29,Other,"Freelance, writer",Science,,Doctorate,'));
+  assert.ok(row.startsWith('2026-11-26,2,25–29,Other,"Freelance, writer",Science,,Doctorate,'));
   assert.ok(row.includes('"It said ""close"""'));
-  assert.ok(row.includes('The largest amount; Other'));
+  assert.ok(row.includes('It showed the largest amount; Other'));
 });
 
 test('question 6b is the published trusting stance–general technology scale, word for word', async () => {
@@ -249,5 +249,20 @@ test('the study page itself never uses a calculator site\'s own result wording',
   const html = readFileSync(join(root, 'study/public/index.html'), 'utf8').toLowerCase();
   for (const phrase of ['you are eligible', 'eligible loan amount', 'loan eligible amount', 'upto', "we're sorry"]) {
     assert.ok(!html.includes(phrase), phrase);
+  }
+});
+
+test('the reveal screen gives every lender the same four headings, one sentence each', () => {
+  const people = [
+    { age: 29, income: 40000, emis: 10000, other: 5000, wanted: 500000, years: 5, rate: 10, employment: 'salaried' },
+    { age: 45, income: 200000, emis: 30000, other: 20000, wanted: 3000000, years: 3, rate: 14, employment: 'self' },
+  ];
+  for (const x of people) {
+    for (const c of computeAll(x)) {
+      assert.deepEqual(Object.keys(c.explain), ['rate', 'amount', 'limits', 'ignores'], `lender ${c.lender}`);
+      for (const v of Object.values(c.explain)) assert.ok(typeof v === 'string' && v.length > 10 && v.length < 160, `lender ${c.lender}: ${v}`);
+      assert.match(c.explain.ignores, /credit score/i, `lender ${c.lender} names the credit score`);
+      assert.ok(!('assumptions' in c), 'no uneven assumption lists remain');
+    }
   }
 });

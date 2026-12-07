@@ -21,17 +21,17 @@ export const BACKGROUND = [
     options: ['Up to Class 12', 'Diploma', 'Undergraduate, studying', 'Undergraduate, completed', 'Postgraduate, studying',
       'Postgraduate, completed', 'Doctorate'] },
 
-  { group: 'Your experience', help: 'Each of these can be skipped with “Prefer not to say”.' },
-  { key: 'q5', kind: 'radio', pnts: true, text: 'Have you ever taken a personal loan?', options: ['Yes', 'No'] },
-  { key: 'q6', kind: 'radio', pnts: true, text: 'Have you used an online loan eligibility calculator before?', options: ['Yes', 'No', 'Not sure'] },
-  { key: 'q6c', kind: 'radio', pnts: true, text: 'Are you looking for a loan now, or do you expect to in the next 12 months?', options: ['Yes', 'No', 'Not sure'] },
-  { key: 'q6d', kind: 'radio', pnts: true, text: 'Do you work, or have you worked, in banking, finance or lending?', options: ['Yes', 'No'] },
-  { key: 'q6e', kind: 'radio', pnts: true, text: 'Do you work, or have you worked, on building software, data or AI systems?', options: ['Yes', 'No'] },
-  { key: 'q6f', kind: 'radio', pnts: true, text: 'Have you ever checked your own credit score?', options: ['Yes', 'No', 'I’m not sure what that is'] },
-  { key: 'q6a', ...understand, pnts: true, text: 'How well do you understand how EMIs and interest rates work?' },
-  { key: 'q6g', ...understand, pnts: true, text: 'How well do you understand how automated or AI systems reach their decisions?' },
+  { group: 'Your experience', help: 'Your experience with loans, finance and technology. Each question can be skipped with “Prefer not to say”.' },
+  { key: 'q5', kind: 'radio', pnts: true, text: 'Have you ever taken a personal loan?', help: 'From a bank, a loan app or any other lender.', options: ['Yes', 'No'] },
+  { key: 'q6', kind: 'radio', pnts: true, text: 'Have you used an online loan eligibility calculator before?', help: 'A page that shows how much you could borrow after you type in your income.', options: ['Yes', 'No', 'Not sure'] },
+  { key: 'q6c', kind: 'radio', pnts: true, text: 'Do you plan to take a loan in the next 12 months?', options: ['Yes', 'No', 'Not sure'] },
+  { key: 'q6d', kind: 'radio', pnts: true, text: 'Have you ever worked in banking, finance or lending?', options: ['Yes', 'No'] },
+  { key: 'q6e', kind: 'radio', pnts: true, text: 'Have you ever worked on building software, data or AI systems?', options: ['Yes', 'No'] },
+  { key: 'q6f', kind: 'radio', pnts: true, text: 'Have you ever checked your credit score?', help: 'For example, your CIBIL score.', options: ['Yes', 'No', 'I’m not sure what that is'] },
+  { key: 'q6a', ...understand, pnts: true, text: 'How well do you understand EMIs and interest rates?', help: 'An EMI is the fixed amount you repay each month.' },
+  { key: 'q6g', ...understand, pnts: true, text: 'How well do you understand how automated systems, including AI, make decisions?' },
 
-  { group: 'How much do you agree?' },
+  { group: 'How much do you agree?', help: 'There are no right or wrong answers.' },
   // Question 6b: "Trusting Stance—General Technology", word for word and in the published order.
   // McKnight, Carter, Thatcher & Clay (2011), "Trust in a specific technology: An investigation of its
   // components and measures", ACM TMIS 2(2), Article 12, Appendix B (Cronbach's alpha 0.86, Appendix E).
@@ -60,20 +60,23 @@ export const NUMBERS = [
 
 /** Screen 5. Question 7's options are the lenders, filled in at run time. */
 export const CHOICE = [
-  { key: 'q8', kind: 'checks', when: 'lender', other: true, text: 'What made you choose it? Pick all that apply.',
-    options: ['The largest amount', 'An amount close to what I need', 'It seemed more trustworthy', 'I picked at random', 'Other'] },
-  { key: 'q8a', kind: 'checks', when: 'none', other: true, text: 'Why none of them? Pick all that apply.',
-    options: ['The amounts are too low', 'I don’t trust online calculators', 'I don’t need a loan', 'Other'] },
-  { key: 'q9', kind: 'scale', ends: ['Not at all', 'Completely'], text: 'How much do you trust these amounts as what a lender would really offer you?' },
-  { key: 'q10', kind: 'scale', ends: ['Not at all', 'Very'], text: 'How surprised are you that the nine amounts differ?' },
+  // The reasons refer only to the amount, since the results screen shows nothing else.
+  { key: 'q8', kind: 'checks', when: 'lender', other: true, text: 'Why did you pick this lender? Choose all that apply.',
+    options: ['It showed the largest amount', 'Its amount was closest to what I want to borrow', 'Its amount seemed realistic for my income', 'I picked at random', 'Other'] },
+  { key: 'q8a', kind: 'checks', when: 'none', other: true, text: 'Why would you not apply to any of them? Choose all that apply.',
+    options: ['The amounts are too low for what I need', 'The amounts differ too much to rely on', 'I don’t trust these calculators', 'I don’t need a loan', 'Other'] },
+  { key: 'q9', kind: 'scale', ends: ['Not at all', 'Completely'], text: 'How much do you trust that a lender would actually lend you the amount its calculator shows?' },
+  { key: 'q10', kind: 'scale', ends: ['Not at all surprised', 'Very surprised'], text: 'All nine calculators were given the same numbers. How surprised are you that their amounts differ?' },
 ];
 
 /** Screen 6, after the assumptions are shown. Question 11's lender list is filled in at run time. */
 export const AFTER = [
-  { key: 'q12', kind: 'scale', ends: ['Not at all', 'Completely'], text: 'How much do you trust the amounts now?' },
-  { key: 'q13', kind: 'radio', other: true, text: 'What surprised you most?',
-    options: ['The interest rate it assumed', 'The share of income it allows', 'The tenure it really uses', 'The upper limit on the amount',
-      'That none uses a credit score', 'Nothing', 'Other'] },
+  // Worded like question 9, so each person's trust can be compared before and after the reveal.
+  { key: 'q12', kind: 'scale', ends: ['Not at all', 'Completely'], text: 'Now, how much do you trust that a lender would actually lend you the amount its calculator shows?' },
+  // The options follow the four headings shown for every lender on this screen.
+  { key: 'q13', kind: 'radio', other: true, text: 'Which of these surprised you most?',
+    options: ['The interest rate or repayment period it uses', 'How it works out the amount from your income', 'Its limits', 'What it ignores, such as your credit score',
+      'That the nine work so differently', 'Nothing surprised me', 'Other'] },
 ];
 
 export const TEXT_LIMIT = 100;

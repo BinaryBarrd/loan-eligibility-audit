@@ -14,21 +14,94 @@
 <body>
 <main class="wrap" id="main">
 
-  <!-- Screen 1: information and consent -->
-  <section id="s1" data-screen="1" aria-labelledby="h1-s1">
-    <h1 id="h1-s1" tabindex="-1">A short study on online loan eligibility calculators</h1>
-    <p class="lede">It takes about seven minutes, and looks at how people read the results these calculators show.</p>
+  <!-- Screen 0: about this study (the scenario) -->
+  <section id="s0" data-screen="0" aria-labelledby="h1-s0">
+    <h1 id="h1-s0" tabindex="-1">A short study on online loan eligibility calculators</h1>
+    <p class="lede">It takes about 10 minutes and is anonymous.</p>
+
+    <div id="already" class="notice" hidden>
+      <p><strong>Answers have already been sent from this browser.</strong> Thank you. Please take part only once.</p>
+      <p class="small muted">If someone else is using this device and has not taken part, they can still start.</p>
+      <div class="actions"><button type="button" class="back" id="again">Someone else is taking part</button></div>
+    </div>
+
+    <div class="scenario">
+      <h2>Imagine this</h2>
+      <p>You need a personal loan, say for a course fee, a family event or a medical bill. Before applying, you look online to see how much you could borrow.</p>
+      <p>Many lenders’ websites have a <strong>loan eligibility calculator</strong>. You type in your income and what you already pay each month, and it shows <strong>the most you could borrow</strong>.</p>
+      <p>In this study, you do the same with <mark>nine such calculators at once</mark>, and choose the lender you would apply to.</p>
+    </div>
+
+    <h2>What you will do</h2>
+    <ol class="steps">
+      <li><strong>Tell us about yourself.</strong> Your age group, studies, work and experience with loans. No name or contact details.</li>
+      <li><strong>Enter your numbers.</strong> Monthly income, EMIs, other expenses and the loan you want. Made-up numbers are fine.</li>
+      <li><strong>See the nine results.</strong> The most each calculator says you could borrow.</li>
+      <li><strong>Make your choice.</strong> Pick the lender you would apply to, and say why.</li>
+      <li><strong>See how each amount was worked out.</strong> Then answer a few last questions.</li>
+    </ol>
+
+    <div class="actions"><button type="button" class="primary" id="b-about">Next: consent form</button></div>
+  </section>
+
+  <!-- Screen 1: informed consent -->
+  <section id="s1" data-screen="1" aria-labelledby="h1-s1" hidden>
+    <h1 id="h1-s1" tabindex="-1">Informed consent</h1>
+    <p class="lede">Please read this before deciding whether to take part.</p>
 
     <div class="terms">
+      <section class="term" aria-labelledby="t-purpose">
+        <h2 id="t-purpose">Purpose of the study</h2>
+        <div>
+          <p>To understand how people read the results of online loan eligibility calculators, how they choose between lenders, and how this differs between people with different backgrounds and experience.</p>
+        </div>
+      </section>
+
       <section class="term" aria-labelledby="t-do">
         <h2 id="t-do">What you will do</h2>
         <div>
-          <p>Type in some monthly figures, <mark>your own or made-up ones</mark>. You will see what nine loan calculators would show for them, and answer a few questions.</p>
+          <p>Answer a few questions about yourself, type in some monthly figures, <mark>your own or made-up ones</mark>, see what nine loan calculators would show for them, choose a lender, and answer a few more questions.</p>
+          <p>The nine results are worked out from the public eligibility calculators of nine Indian lenders, as they were tested in November 2026. The lenders are not named.</p>
+        </div>
+      </section>
+
+      <section class="term" aria-labelledby="t-loan">
+        <h2 id="t-loan">It is not a loan application</h2>
+        <div>
+          <p><mark>Nothing you type is sent to any lender.</mark> The amounts are not loan offers, and your choice has no effect on any real loan.</p>
+        </div>
+      </section>
+
+      <section class="term" aria-labelledby="t-who-can">
+        <h2 id="t-who-can">Who can take part</h2>
+        <div>
+          <p>Anyone aged 18 or older. You do not need any knowledge of loans or finance.</p>
+        </div>
+      </section>
+
+      <section class="term" aria-labelledby="t-time">
+        <h2 id="t-time">Time needed</h2>
+        <div>
+          <p>About 10 minutes.</p>
+        </div>
+      </section>
+
+      <section class="term" aria-labelledby="t-risks">
+        <h2 id="t-risks">Risks</h2>
+        <div>
+          <p>No significant risks are expected. Some questions are about money; you can use made-up numbers, and the questions about your experience can be skipped with “Prefer not to say”.</p>
+        </div>
+      </section>
+
+      <section class="term" aria-labelledby="t-benefits">
+        <h2 id="t-benefits">Benefits</h2>
+        <div>
+          <p>There is no direct benefit to you. Your answers will help research on how people understand automated financial tools, and how such tools could explain their results more clearly.</p>
         </div>
       </section>
 
       <section class="term" aria-labelledby="t-anon">
-        <h2 id="t-anon">It is anonymous</h2>
+        <h2 id="t-anon">Privacy</h2>
         <div>
           <div class="kept">
             <div class="kept-col">
@@ -48,20 +121,22 @@
               </ul>
             </div>
           </div>
-        </div>
-      </section>
-
-      <section class="term" aria-labelledby="t-loan">
-        <h2 id="t-loan">It is not a loan application</h2>
-        <div>
-          <p><mark>Nothing you type is sent to any lender.</mark> The nine results are worked out from the public eligibility calculators of nine Indian lenders, as they were tested in November 2026. They are not loan offers, and the lenders are not named.</p>
+          <p>Your answers are stored securely and used only for research. The study uses no cookies or tracking.</p>
         </div>
       </section>
 
       <section class="term" aria-labelledby="t-vol">
         <h2 id="t-vol">Taking part is voluntary</h2>
         <div>
-          <p>You can stop at any time by closing this page. <mark>Nothing is saved until you press “Submit answers”</mark> on the last screen.</p>
+          <p>You can stop at any time by closing this page, without giving a reason. <mark>Nothing is saved until you press “Submit answers”</mark> on the last screen.</p>
+          <p>Because no name or identifier is kept, your answers cannot be found and removed after you submit them.</p>
+        </div>
+      </section>
+
+      <section class="term" aria-labelledby="t-pub">
+        <h2 id="t-pub">Publication</h2>
+        <div>
+          <p>The findings may be published in research papers or presented at conferences. Only overall results are reported, and no one can be identified from them.</p>
         </div>
       </section>
 
@@ -73,22 +148,19 @@
       </section>
     </div>
 
-    <div id="already" class="info" hidden>
-      <p><strong>Answers have already been sent from this browser.</strong> Thank you. Please take part only once.</p>
-      <p class="small muted">If someone else is using this device and has not taken part, they can still start.</p>
-      <div class="actions"><button type="button" class="back" id="again">Someone else is taking part</button></div>
-    </div>
-
     <form id="f1" class="consent" novalidate>
       <fieldset class="agree" id="f-consent">
-        <legend>Before you start</legend>
+        <legend>Consent to take part</legend>
         <div class="options">
           <label class="option"><input type="checkbox" name="adult" value="yes"> <span>I am 18 or older.</span></label>
-          <label class="option"><input type="checkbox" name="agree" value="yes"> <span>I have read the information above and agree to take part.</span></label>
+          <label class="option"><input type="checkbox" name="agree" value="yes"> <span>I have read and understood the information above. I understand that taking part is voluntary, that I can stop at any time, and that my anonymous answers will be used for research. I agree to take part.</span></label>
         </div>
         <p class="q-error" id="e-consent"></p>
       </fieldset>
-      <div class="actions"><button type="submit" class="primary">Start the study</button></div>
+      <div class="actions">
+        <button type="button" class="back" data-back="0">Back</button>
+        <button type="submit" class="primary">I agree, start the study</button>
+      </div>
     </form>
   </section>
 
@@ -150,7 +222,7 @@
   <section id="s6" data-screen="6" aria-labelledby="h1-s6" hidden>
     <p class="step">Step 5 of 5</p>
     <h1 id="h1-s6" tabindex="-1">What was behind the numbers</h1>
-    <p>Each calculator works its amount out from fixed assumptions that its result does not show. Here they are, for the same nine lenders in the same order.</p>
+    <p>Each calculator works out its amount from fixed rules that its result does not show. Here they are, for the same nine lenders in the same order, under the <strong>same four headings for every lender</strong>.</p>
     <p class="results-head" aria-hidden="true"><span>Lender</span><span>Most you could borrow</span></p>
     <ul class="results" id="cards-s6"></ul>
     <form id="f6" novalidate>
@@ -160,18 +232,15 @@
     </form>
   </section>
 
-  <!-- After submitting: debrief -->
+  <!-- After submitting: thank you -->
   <section id="s7" data-screen="7" aria-labelledby="h1-s7" hidden>
-    <h1 id="h1-s7" tabindex="-1">Thank you</h1>
-    <p class="lede" id="saved-line">Thank you for taking part.</p>
-    <h2>About what you saw</h2>
-    <ul>
-      <li>The nine results came from public online calculators. They are not loan offers or lenders’ decisions.</li>
-      <li>Each calculator is a fixed formula. None of them used a credit score.</li>
-      <li>Real lenders also check your credit history, job, documents and more, so a real offer can be very different.</li>
-      <li>This study does not recommend any lender.</li>
-    </ul>
-    <p>Questions about the study: <span class="contact">[study email to be added]</span>.</p>
+    <div class="done">
+      <svg class="done-mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><circle cx="24" cy="24" r="22"/><path d="M14 24.5l7 7 13-14"/></svg>
+      <h1 id="h1-s7" tabindex="-1">Thank you</h1>
+      <p class="lede" id="saved-line">Thank you for taking part.</p>
+      <p class="muted">You can close this page now.</p>
+      <p class="small muted done-contact">Questions about the study? Email <span class="contact">[study email to be added]</span>.</p>
+    </div>
   </section>
 
   <p class="footer">Not financial advice. The results are worked out from public calculators, not from any lender’s decision.</p>

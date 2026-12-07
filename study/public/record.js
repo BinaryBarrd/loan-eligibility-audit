@@ -2,7 +2,8 @@
 // Exact money figures, exact age and the nine exact amounts are never part of the record.
 // Pure functions, no DOM: also used by tests/study.test.js.
 
-export const RECORD_VERSION = 1;
+// Version 2 (7 Dec 2026): reworded questions and new options for questions 8, 8a and 13.
+export const RECORD_VERSION = 2;
 
 export const BANDS = Object.freeze({
   income: [20000, 30000, 50000, 75000, 100000, 150000, 250000, 500000],

@@ -48,7 +48,8 @@ const moved = (what, to, unit) => `Your ${what} was changed to ${unit(to)}, the 
 const yearsUnit = (n) => plural(n, 'year');
 const monthsUnit = (n) => plural(n, 'month');
 const pctUnit = (n) => `${n}%`;
-const NO_CREDIT_SCORE = 'Does not use a credit score.';
+const incomeRange = (lim) => `Monthly income ${rs(lim.min)} to ${rs(lim.max)}.`;
+const NO_RATE = 'No interest rate or repayment period is used.';
 
 const amount = (n) => ({ shown: 'amount', amount: n, reason: null });
 const none = (reason) => ({ shown: 'none', amount: null, reason });
@@ -67,7 +68,9 @@ function firstOutside(checks) {
 }
 
 // ---------------------------------------------------------------------------
-// The nine calculators. Each returns { shown, amount, reason, rate, adjusted, assumptions }.
+// The nine calculators. Each returns { shown, amount, reason, rate, adjusted, explain }.
+// explain has the same four fields for every lender, one sentence each, shown on the reveal screen:
+//   rate (interest rate and period), amount (how it works it out), limits, ignores.
 // rate: { kind: 'yours', pct } | { kind: 'fixed', pct } | { kind: 'none' }
 // ---------------------------------------------------------------------------
 const CALCULATORS = {
@@ -80,16 +83,18 @@ const CALCULATORS = {
       ...(out ? none(out) : amount(R.bajaj(x.income, exp))),
       rate: { kind: 'fixed', pct: A.ratePct },
       adjusted: [],
-      assumptions: [
-        `Assumes ${A.ratePct}% a year over ${yearsUnit(A.months / 12)}, whatever rate or tenure you chose.`,
-        `Allows up to ${pct(A.shareOfIncome)} of your income for EMIs and other expenses together.`,
-        `Never more than ${A.incomeMultipleCap} × your monthly income.`,
-      ],
+      explain: {
+        rate: `${A.ratePct}% a year over ${yearsUnit(A.months / 12)}, whatever you chose.`,
+        amount: `What a monthly instalment of ${pct(A.shareOfIncome)} of your income, minus your EMIs and expenses, repays.`,
+        limits: `${incomeRange(L.monthlyIncome)} At most ${A.incomeMultipleCap} × your income.`,
+        ignores: 'Your credit score, and the rate and period you chose.',
+      },
     };
   },
 
   paisabazaar(x) {
     const A = R.PAISABAZAAR_ASSUMPTIONS;
+    const PL = R.PAISABAZAAR_LIMITS;
     const typed = { age: x.age, desiredAmount: x.wanted, ratePct: x.rate, tenureYears: x.years, monthlyIncome: x.income, existingEmi: x.emis };
     const { values: s, changes } = R.snapPaisabazaarInputs(typed);
     const WHAT = { age: ['age', yearsUnit], desiredAmount: ['loan amount', rs], ratePct: ['interest rate', pctUnit], tenureYears: ['tenure', yearsUnit], monthlyIncome: ['monthly income', rs], existingEmi: ['monthly EMIs', rs] };
@@ -106,13 +111,12 @@ const CALCULATORS = {
       ...(r.eligible ? amount(r.amount) : none(REASON[r.reason])),
       rate: { kind: 'yours', pct: s.ratePct },
       adjusted,
-      assumptions: [
-        'Uses the interest rate you chose.',
-        `Uses at most ${yearsUnit(A.maxTenureYears)}, even if you choose more, and the loan must end by age ${A.maxAgeAtEnd}.`,
-        `Gives no amount under age ${A.minAge}.`,
-        `Allows ${pct(A.shareOfIncome)} of your income for EMIs, and ignores your other expenses.`,
-        `Never more than ${A.incomeMultipleCap} × your monthly income, or the amount you want.`,
-      ],
+      explain: {
+        rate: `Your rate (kept within ${PL.ratePct.min}% to ${PL.ratePct.max}%) over your period, but at most ${yearsUnit(A.maxTenureYears)} and ending by age ${A.maxAgeAtEnd}.`,
+        amount: `What a monthly instalment of ${pct(A.shareOfIncome)} of your income, minus your EMIs, repays.`,
+        limits: `Ages ${A.minAge} to ${A.maxAgeAtEnd}; income counted within ${rs(PL.monthlyIncome.min)} to ${rs(PL.monthlyIncome.max)}. At most ${A.incomeMultipleCap} × your income, or the amount you want.`,
+        ignores: 'Your credit score and your other expenses.',
+      },
     };
   },
 
@@ -123,11 +127,12 @@ const CALCULATORS = {
       ...(out ? none(out) : amount(R.kotak(x.income, x.emis).amount)),
       rate: { kind: 'none' },
       adjusted: [],
-      assumptions: [
-        'No interest rate and no tenure enter the amount.',
-        `The amount is ${K.incomeMultiple} × (your income minus your EMIs).`,
-        'Ignores your other expenses.',
-      ],
+      explain: {
+        rate: NO_RATE,
+        amount: `${K.incomeMultiple} × your monthly income minus your EMIs, with no instalment worked out.`,
+        limits: `${incomeRange(K.limits.monthlyIncome)} No upper limit on the amount.`,
+        ignores: 'Your credit score, your other expenses, and the rate and period you chose.',
+      },
     };
   },
 
@@ -141,11 +146,12 @@ const CALCULATORS = {
       ...(out ? none(out) : amount(r.amount)),
       rate: { kind: 'fixed', pct: I.ratePct },
       adjusted,
-      assumptions: [
-        `Assumes ${I.ratePct}% a year over your tenure, whatever rate you chose.`,
-        `Allows ${pct(I.share)} of what is left after expenses and EMIs, then takes your EMIs off a second time.`,
-        `Never more than ${rs(I.cap)}.`,
-      ],
+      explain: {
+        rate: `${I.ratePct}% a year, whatever you chose, over your period (kept within ${I.limits.tenureMonths.min} to ${I.limits.tenureMonths.max} months).`,
+        amount: `What a monthly instalment of ${pct(I.share)} of your income after expenses and EMIs, minus your EMIs again, repays.`,
+        limits: `Any monthly income up to ${rs(I.limits.money.max)}. At most ${rs(I.cap)}.`,
+        ignores: 'Your credit score and the rate you chose.',
+      },
     };
   },
 
@@ -170,12 +176,12 @@ const CALCULATORS = {
       ...result,
       rate: { kind: 'yours', pct: ratePct },
       adjusted,
-      assumptions: [
-        `Uses the interest rate and tenure you chose, within ${S.limits.ratePct.min}% to ${S.limits.ratePct.max}% and ${tLim.min} to ${tLim.max} months.`,
-        `Allows ${pct(S.salariedShare)} of your income after EMIs (self-employed: ${pct(S.selfEmployedShare)} of monthly profit after EMIs).`,
-        'Ignores your other expenses.',
-        'Has no upper limit on the amount.',
-      ],
+      explain: {
+        rate: `Your rate (kept within ${S.limits.ratePct.min}% to ${S.limits.ratePct.max}%) over your period (kept within ${tLim.min} to ${tLim.max} months).`,
+        amount: `What a monthly instalment of ${pct(self ? S.selfEmployedShare : S.salariedShare)} of your income after EMIs repays.`,
+        limits: `${self ? 'Any yearly profit (12 × your monthly income).' : incomeRange(S.limits.monthlyIncome)} No upper limit on the amount.`,
+        ignores: 'Your credit score and your other expenses.',
+      },
     };
   },
 
@@ -187,11 +193,12 @@ const CALCULATORS = {
       ...(out ? none(out) : amount(R.axis(x.income, exp).amount)),
       rate: { kind: 'none' },
       adjusted: [],
-      assumptions: [
-        'No interest rate and no tenure enter the amount.',
-        `${X.highMultiple} × your income if your EMIs and expenses are up to about ${pct(X.band1)} of income, ${X.lowMultiple} × if up to about ${pct(X.band2)}, otherwise nothing.`,
-        `Never more than ${rs(X.cap)}.`,
-      ],
+      explain: {
+        rate: NO_RATE,
+        amount: `${X.highMultiple} × your income if your EMIs and expenses are up to about ${pct(X.band1)} of it, ${X.lowMultiple} × if up to about ${pct(X.band2)}, otherwise nothing.`,
+        limits: `${incomeRange(X.limits.monthlyIncome)} At most ${rs(X.cap)}.`,
+        ignores: 'Your credit score, and the rate and period you chose.',
+      },
     };
   },
 
@@ -210,12 +217,12 @@ const CALCULATORS = {
       ...result,
       rate: { kind: 'fixed', pct: F.ratePct },
       adjusted: [],
-      assumptions: [
-        `Assumes ${F.ratePct}% a year, whatever rate you chose.`,
-        `Sets the tenure from your income (${Math.min(...tierMonths)} to ${Math.max(...tierMonths)} months), not from your choice.`,
-        `Allows the smaller of ${pct(F.emiShare)} of your income, or ${pct(F.affordShare)} of your income minus your EMIs and expenses.`,
-        `Never more than ${rs(F.cap)}.`,
-      ],
+      explain: {
+        rate: `${F.ratePct}% a year over ${Math.min(...tierMonths)} to ${Math.max(...tierMonths)} months set by your income, whatever you chose.`,
+        amount: `What a monthly instalment of ${pct(F.emiShare)} of your income, or ${pct(F.affordShare)} of it minus EMIs and expenses if smaller, repays; with no room, ${F.fallbackMultiple} × your income.`,
+        limits: `${incomeRange(F.limits.monthlyIncome)} At most ${rs(F.cap)}.`,
+        ignores: 'Your credit score, and the rate and period you chose.',
+      },
     };
   },
 
@@ -234,12 +241,12 @@ const CALCULATORS = {
       ...result,
       rate: { kind: 'fixed', pct: P.ratePct },
       adjusted,
-      assumptions: [
-        `Assumes ${P.ratePct}% a year over your tenure, whatever rate you chose.`,
-        `Allows ${orList(P.bands.map((b) => pct(b.share)))} of your income for EMIs, rising with income.`,
-        'Ignores your other expenses.',
-        `Never more than ${rs(P.cap)}, and shows nothing below about ${rs(P.minShown)}.`,
-      ],
+      explain: {
+        rate: `${P.ratePct}% a year, whatever you chose, over your period (kept within ${P.limits.tenureMonths.min} to ${P.limits.tenureMonths.max} months).`,
+        amount: `What a monthly instalment of ${orList(P.bands.map((b) => pct(b.share)))} of your income (rising with income), minus your EMIs, repays.`,
+        limits: `${incomeRange(P.limits.monthlyIncome)} At most ${rs(P.cap)}; nothing shown below about ${rs(P.minShown)}.`,
+        ignores: 'Your credit score, your other expenses and the rate you chose.',
+      },
     };
   },
 
@@ -263,12 +270,12 @@ const CALCULATORS = {
       ...result,
       rate: { kind: 'yours', pct: ratePct },
       adjusted,
-      assumptions: [
-        `Uses the interest rate you chose (${B.limits.ratePct.min}% to ${B.limits.ratePct.max}%), but it only matters when the second limit below is the smaller one.`,
-        `First limit: ${k[0]} × to ${k[k.length - 1]} × your income minus expenses, growing with tenure.`,
-        `Second limit: what ${orList(B.bands.map((b) => pct(b.share)))} of your income minus expenses repays, rising with income.`,
-        `Never more than ${rs(B.cap)}, and shows nothing below about ${rs(B.minShown)}.`,
-      ],
+      explain: {
+        rate: `Your rate (kept within ${B.limits.ratePct.min}% to ${B.limits.ratePct.max}%) over your period (kept within ${B.limits.tenureYears.min} to ${yearsUnit(B.limits.tenureYears.max)}).`,
+        amount: `The smaller of ${k[0]} to ${k[k.length - 1]} × your income after EMIs and expenses, or what ${pct(B.bands[0].share)} to ${pct(B.bands[B.bands.length - 1].share)} of your income, minus them, repays.`,
+        limits: `${incomeRange(B.limits.monthlyIncome)} At most ${rs(B.cap)}; nothing shown below about ${rs(B.minShown)}.`,
+        ignores: 'Your credit score.',
+      },
     };
   },
 };
@@ -277,7 +284,7 @@ const CALCULATORS = {
 export function computeAll(x) {
   return Object.entries(LENDER_RULES).map(([n, ruleId]) => {
     const r = CALCULATORS[ruleId](x);
-    return { lender: Number(n), ...r, assumptions: [...r.assumptions, NO_CREDIT_SCORE] };
+    return { lender: Number(n), ...r };
   });
 }
 

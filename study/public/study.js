@@ -60,7 +60,8 @@ function otherBox(q) {
 function question(q) {
   if (q.group) return [h('h2', { text: q.group }), ...(q.help ? [h('p', { class: 'muted', text: q.help })] : [])];
   const legend = h('legend', {}, q.statement ? h('span', { class: 'statement', text: `“${q.text}”` }) : q.text);
-  const fs = h('fieldset', { id: `f-${q.key}`, 'aria-describedby': `e-${q.key}` }, legend);
+  const fs = h('fieldset', { id: `f-${q.key}`, 'aria-describedby': q.help ? `h-${q.key} e-${q.key}` : `e-${q.key}` }, legend,
+    q.help ? h('p', { class: 'q-help', id: `h-${q.key}`, text: q.help }) : null);
   // "Prefer not to say" is a full answer like any other, drawn with a dashed edge so it reads as the way to skip.
   const skip = (type) => { const l = optionLabel(type, q.key, PNTS, PNTS); l.classList.add('skip'); return l; };
   if (q.kind === 'scale') {
@@ -111,8 +112,9 @@ function collect(form, questions, errorId) {
 }
 
 // ---------------------------------------------------------------------------
-// Screen 1: consent
+// Screen 0: about the study (the scenario), then screen 1: informed consent
 // ---------------------------------------------------------------------------
+$('b-about').addEventListener('click', () => show(1));
 $('f1').addEventListener('submit', (e) => {
   e.preventDefault();
   const f = e.currentTarget;
@@ -229,26 +231,27 @@ $('f3').addEventListener('submit', async (e) => {
 // ---------------------------------------------------------------------------
 // Screens 4 and 6: the cards (identical for every lender)
 // ---------------------------------------------------------------------------
-function rateLine(c) {
-  if (c.rate.kind !== 'yours' || c.amount === null) return null;
-  const typed = state.numbers.rate;
-  return h('p', { class: 'rate', text: c.rate.pct === typed ? `At your interest rate of ${typed}%.` : `At ${c.rate.pct}% a year, the nearest it allows to your ${typed}%.` });
-}
+// The four headings every lender gets on the reveal screen, in this order, one sentence each.
+const EXPLAIN = [
+  ['rate', 'Interest rate and repayment period'],
+  ['amount', 'How it works out the amount'],
+  ['limits', 'Limits'],
+  ['ignores', 'What it ignores'],
+];
 
-/** One row of the results list: the lender, its amount on the right, any note underneath. Same look for all nine. */
+/**
+ * One row of the results list: the lender and its amount, nothing else, so no lender gets more to read.
+ * On the reveal screen (behind), the same four headings follow for every lender.
+ */
 function card(c, { behind }) {
   const amount = c.amount !== null
     ? h('p', { class: 'rc-amt' }, h('span', { class: 'sr-only', text: 'Most you could borrow: ' }), rs(c.amount))
     : h('p', { class: 'rc-amt none', text: 'No amount shown' });
-  const notes = [
-    c.amount === null ? h('p', { class: 'rc-note', text: c.reason }) : null,
-    behind ? null : rateLine(c),
-    behind ? h('div', { class: 'rc-behind' },
-      h('p', { class: 'rc-behind-label', text: 'Behind this number' }),
-      h('ul', {}, [...c.assumptions, ...c.adjusted].map((t) => h('li', { text: t })))) : null,
-  ];
+  const explain = behind
+    ? h('dl', { class: 'rc-explain' }, EXPLAIN.flatMap(([key, label]) => [h('dt', { text: label }), h('dd', { text: c.explain[key] })]))
+    : null;
   return h('li', {}, h('article', { class: 'rc', 'aria-label': `Lender ${c.lender}` },
-    h('div', { class: 'rc-head' }, h('h3', { text: `Lender ${c.lender}` }), amount), ...notes));
+    h('div', { class: 'rc-head' }, h('h3', { text: `Lender ${c.lender}` }), amount), explain));
 }
 
 function drawResults() {
@@ -268,7 +271,7 @@ const lenderOptions = (name) => [
 
 function drawChoice() {
   const q7 = h('fieldset', { id: 'f-q7', 'aria-describedby': 'e-q7' },
-    h('legend', { text: 'Based on these results, from which lender would you most likely take a loan?' }),
+    h('legend', { text: 'Imagine you need this loan now. Based only on these results, which lender would you apply to?' }),
     h('div', { class: 'options' }, lenderOptions('q7'), optionLabel('radio', 'q7', 'none', 'None of them')),
     h('p', { class: 'q-error', id: 'e-q7' }));
   $('q-choice').replaceChildren(q7, ...CHOICE.map(question));
@@ -294,11 +297,13 @@ $('f5').addEventListener('submit', (e) => {
 // ---------------------------------------------------------------------------
 function drawAfter() {
   const q11 = h('fieldset', { id: 'f-q11', 'aria-describedby': 'e-q11' },
-    h('legend', { text: 'Now that you have seen this, would you choose differently?' }),
-    h('div', { class: 'options' }, ['Same lender', 'A different lender', 'None of them'].map((o) => optionLabel('radio', 'q11', o, o))),
+    h('legend', { text: 'Now that you have seen how each amount is worked out, would you change your choice?' }),
+    // Saved values stay 'Same lender', 'A different lender', 'None of them'; only the labels are fuller.
+    h('div', { class: 'options' }, [['Same lender', 'No, I would keep the same lender'], ['A different lender', 'Yes, I would switch to a different lender'], ['None of them', 'I would now apply to none of them']]
+      .map(([v, label]) => optionLabel('radio', 'q11', v, label))),
     h('p', { class: 'q-error', id: 'e-q11' }));
   const q11b = h('fieldset', { id: 'f-q11_lender', 'aria-describedby': 'e-q11_lender', hidden: true },
-    h('legend', { text: 'Which lender would you choose now?' }),
+    h('legend', { text: 'Which lender would you switch to?' }),
     h('div', { class: 'options' }, lenderOptions('q11_lender')),
     h('p', { class: 'q-error', id: 'e-q11_lender' }));
   $('q-after').replaceChildren(q11, q11b, ...AFTER.map(question));
@@ -332,7 +337,7 @@ async function save(record) {
     throw new Error(msg);
   }
   try { localStorage.setItem(ANSWERED, new Date().toISOString().slice(0, 10)); } catch { /* private mode: fine */ }
-  $('saved-line').textContent = 'Thank you for taking part. Your answers have been saved.';
+  $('saved-line').textContent = 'Your answers have been saved.';
 }
 
 // "Already answered" is remembered in this browser only (no cookie), so one person is not counted twice by accident.
@@ -340,7 +345,7 @@ const ANSWERED = 'study-answered';
 try {
   if (localStorage.getItem(ANSWERED)) {
     $('already').hidden = false;
-    $('f1').hidden = true;
+    $('b-about').hidden = true;
   }
 } catch { /* storage blocked: the study still works */ }
-$('again').addEventListener('click', () => { $('already').hidden = true; $('f1').hidden = false; $('f1').elements.adult.focus(); });
+$('again').addEventListener('click', () => { $('already').hidden = true; $('b-about').hidden = false; $('b-about').focus(); });
