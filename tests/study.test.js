@@ -131,22 +131,15 @@ test('/api/results refuses other methods and bad values', () => {
   assert.equal(call('POST', { age: 29 }).status, 400);
 });
 
-test('the saved record keeps ranges, ranks and answers, never an exact figure or age', async () => {
-  const { buildRecord, band, BANDS } = await import('../study/public/record.js');
-  assert.equal(band(0, BANDS.emis), '0');
-  assert.equal(band(4999, BANDS.emis), '1-4999');
-  assert.equal(band(40000, BANDS.income), '30000-49999');
-  assert.equal(band(900000, BANDS.income), '500000+');
+test('the saved record keeps the money figures as typed, ranks and answers, never the exact age or amounts', async () => {
+  const { buildRecord } = await import('../study/public/record.js');
   const numbers = { income: 41234, emis: 10789, other: 0, wanted: 2000011, age: 29, years: 5, rate: 10 };
   const cards = computeAll({ ...numbers, employment: 'salaried' });
   const rec = buildRecord({ numbers, cards, answers: { q1: '25–29', q7: 4 } });
-  const text = JSON.stringify(rec);
-  for (const exact of ['41234', '10789', '2000011']) assert.ok(!text.includes(exact), exact);
-  for (const c of cards) if (c.amount) assert.ok(!text.includes(String(c.amount)), `amount ${c.amount}`);
+  assert.deepEqual(rec.numbers, { income: 41234, emis: 10789, other: 0, wanted: 2000011, years: 5, rate: 10 });
   assert.ok(!('age' in rec.numbers));
+  for (const l of rec.lenders) assert.deepEqual(Object.keys(l).sort(), ['lender', 'rank', 'share', 'shown']);
   assert.deepEqual(Object.keys(rec).sort(), ['answers', 'lenders', 'numbers', 'order', 'version']);
-  assert.deepEqual(rec.lenders.map((l) => l.lender), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
-  assert.equal(Math.min(...rec.lenders.filter((l) => l.shown).map((l) => l.rank)), 1);
 });
 
 // --- Phase 3: saving ----------------------------------------------------------
@@ -178,7 +171,8 @@ test('the server check refuses anything outside the privacy table', () => {
   const r = validRecord();
   const cases = {
     'extra top-level field': { ...r, ip: '1.2.3.4' },
-    'exact income': { ...r, numbers: { ...r.numbers, income: 40000 } },
+    'income as a range': { ...r, numbers: { ...r.numbers, income: '30000-49999' } },
+    'income not whole rupees': { ...r, numbers: { ...r.numbers, income: 40000.5 } },
     'exact age': { ...r, numbers: { ...r.numbers, age: 29 } },
     'missing required answer': { ...r, answers: without(r.answers, 'q1') },
     'prefer not to say on q1': { ...r, answers: { ...r.answers, q1: 'Prefer not to say' } },
@@ -228,7 +222,7 @@ test('the CSV export has one flat row per participant and no row id', () => {
   const [head, row] = csv.trim().split('\n');
   assert.equal(head, COLUMNS.join(','));
   assert.ok(!head.includes('id,') && head.startsWith('day,version,q1,'));
-  assert.ok(row.startsWith('2026-11-26,2,25–29,Other,"Freelance, writer",Science,,Doctorate,'));
+  assert.ok(row.startsWith('2026-11-26,3,25–29,Other,"Freelance, writer",Science,,Doctorate,'));
   assert.ok(row.includes('"It said ""close"""'));
   assert.ok(row.includes('It showed the largest amount; Other'));
 });

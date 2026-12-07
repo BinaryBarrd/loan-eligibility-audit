@@ -1,25 +1,11 @@
 // What gets saved for one participant: only the fields in the study plan's privacy table.
-// Exact money figures, exact age and the nine exact amounts are never part of the record.
+// The four money figures are kept exactly as typed (from version 3). Exact age and the nine
+// exact amounts are never part of the record.
 // Pure functions, no DOM: also used by tests/study.test.js.
 
 // Version 2 (7 Dec 2026): reworded questions and new options for questions 8, 8a and 13.
-export const RECORD_VERSION = 2;
-
-export const BANDS = Object.freeze({
-  income: [20000, 30000, 50000, 75000, 100000, 150000, 250000, 500000],
-  emis: [1, 5000, 10000, 20000, 40000, 100000],
-  other: [1, 5000, 10000, 20000, 40000, 100000],
-  wanted: [100000, 300000, 500000, 1000000, 2000000, 5000000],
-});
-
-/** The range a value falls in, as text: "0", "1-4999", "20000-29999", "500000+". */
-export function band(value, edges) {
-  const i = edges.filter((e) => e <= value).length;
-  const lower = i === 0 ? 0 : edges[i - 1];
-  if (i === edges.length) return `${lower}+`;
-  const upper = edges[i] - 1;
-  return lower === upper ? String(lower) : `${lower}-${upper}`;
-}
+// Version 3 (7 Dec 2026): money figures saved exactly as typed, instead of as ranges.
+export const RECORD_VERSION = 3;
 
 /**
  * For each lender: whether an amount showed, its rank among the shown amounts (1 = largest, ties share a rank)
@@ -48,10 +34,10 @@ export function buildRecord({ numbers, cards, answers }) {
     version: RECORD_VERSION,
     answers: { ...answers },
     numbers: {
-      income: band(numbers.income, BANDS.income),
-      emis: band(numbers.emis, BANDS.emis),
-      other: band(numbers.other, BANDS.other),
-      wanted: band(numbers.wanted, BANDS.wanted),
+      income: numbers.income,
+      emis: numbers.emis,
+      other: numbers.other,
+      wanted: numbers.wanted,
       years: numbers.years,
       rate: numbers.rate,
     },

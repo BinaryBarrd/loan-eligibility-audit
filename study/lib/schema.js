@@ -1,24 +1,12 @@
 // Strict check of a participant's record before it is saved. Anything not in the study plan's privacy
-// table is refused: unknown keys, free text over 100 characters, exact money figures, values not offered.
+// table is refused: unknown keys, free text over 100 characters, exact age or amounts, values not offered.
 import { BACKGROUND, CHOICE, AFTER, PNTS, TEXT_LIMIT } from '../public/questions.js';
-import { BANDS, RECORD_VERSION } from '../public/record.js';
+import { RECORD_VERSION } from '../public/record.js';
+import { FORM } from './engine.js';
 
 const LENDERS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 const Q11 = ['Same lender', 'A different lender', 'None of them'];
 const MAX_BYTES = 8000;
-
-/** Every range label band() can produce for a list of edges. */
-function bandLabels(edges) {
-  const labels = [];
-  let lower = 0;
-  for (const e of edges) {
-    labels.push(lower === e - 1 ? String(lower) : `${lower}-${e - 1}`);
-    lower = e;
-  }
-  labels.push(`${lower}+`);
-  return new Set(labels);
-}
-const BAND_LABELS = Object.fromEntries(Object.entries(BANDS).map(([k, edges]) => [k, bandLabels(edges)]));
 
 const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 const isScale = (v) => Number.isInteger(v) && v >= 1 && v <= 5;
@@ -77,10 +65,13 @@ export function checkRecord(rec) {
   }
   for (const [k, rule] of Object.entries(RULES)) if (rule.required(a) && !(k in a)) bad(`Missing answer: ${k}`);
 
-  // Numbers: ranges only, plus the chosen tenure and rate.
+  // Numbers: the four money figures as typed (whole rupees, within the form's limits), plus tenure and rate.
   const n = isObj(rec.numbers) ? rec.numbers : (bad('numbers missing'), {});
   if (Object.keys(n).sort().join(',') !== 'emis,income,other,rate,wanted,years') bad('Unexpected number fields.');
-  for (const k of Object.keys(BANDS)) if (!BAND_LABELS[k].has(n[k])) bad(`Invalid range: ${k}`);
+  for (const k of ['income', 'emis', 'other', 'wanted']) {
+    const lim = FORM[k];
+    if (!(Number.isInteger(n[k]) && n[k] >= lim.min && n[k] <= lim.max)) bad(`Invalid figure: ${k}`);
+  }
   if (!(Number.isInteger(n.years) && n.years >= 1 && n.years <= 10)) bad('Invalid tenure.');
   if (!(typeof n.rate === 'number' && n.rate >= 1 && n.rate <= 40 && Math.round(n.rate * 100) === n.rate * 100)) bad('Invalid rate.');
 

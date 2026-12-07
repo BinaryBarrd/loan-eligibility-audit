@@ -1,5 +1,5 @@
 // The study's six screens. The nine amounts come from the server (/api/results);
-// this page holds no formulas. Nothing is stored in the browser except, at the end, an "answered" flag.
+// this page holds no formulas. Nothing is stored in the browser.
 import { BACKGROUND, NUMBERS, CHOICE, AFTER, PNTS, SELF_EMPLOYED, TEXT_LIMIT, TEXT_HELP } from './questions.js';
 import { buildRecord } from './record.js';
 
@@ -26,6 +26,7 @@ const state = { screen: 1, numbers: null, cards: null, answers: {}, finished: fa
 function show(n) {
   for (const s of document.querySelectorAll('[data-screen]')) s.hidden = Number(s.dataset.screen) !== n;
   state.screen = n;
+  document.querySelector('.footer').hidden = n === 7; // the thank-you page stays clean
   window.scrollTo(0, 0);
   $(`h1-s${n}`).focus();
 }
@@ -336,16 +337,6 @@ async function save(record) {
     try { msg = (await res.json()).errors.join(' '); } catch { /* keep the status */ }
     throw new Error(msg);
   }
-  try { localStorage.setItem(ANSWERED, new Date().toISOString().slice(0, 10)); } catch { /* private mode: fine */ }
   $('saved-line').textContent = 'Your answers have been saved.';
 }
 
-// "Already answered" is remembered in this browser only (no cookie), so one person is not counted twice by accident.
-const ANSWERED = 'study-answered';
-try {
-  if (localStorage.getItem(ANSWERED)) {
-    $('already').hidden = false;
-    $('b-about').hidden = true;
-  }
-} catch { /* storage blocked: the study still works */ }
-$('again').addEventListener('click', () => { $('already').hidden = true; $('b-about').hidden = false; $('b-about').focus(); });
